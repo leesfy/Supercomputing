@@ -325,7 +325,7 @@ void solve_system(matrix &wk, const SparseMatrix &A, const matrix &F, const int 
 
     auto zr_scalar = scalar_product_mpi(zk, rk, h1, h2, M, N, MPI_COMM_WORLD);
     
-    for(int iter = 1; iter <= max_iter; ++iter) {
+    for (int iter = 1; iter <= max_iter; ++iter) {
         sparse_matvec_mpi(part_energy_norm, A, pk, M, N, MPI_COMM_WORLD);
         
         double denominator = scalar_product_mpi(pk, part_energy_norm, h1, h2, M, N, MPI_COMM_WORLD);
@@ -337,8 +337,8 @@ void solve_system(matrix &wk, const SparseMatrix &A, const matrix &F, const int 
         double max_update = find_max_mpi(pk, M, N, MPI_COMM_WORLD) * std::abs(alpha_kp1);
         double rk_norm = scalar_product_mpi(rk, rk, h1, h2, M, N, MPI_COMM_WORLD);
         
-        if(max_update < precision || rk_norm < precision){
-            if(rank == 0) {
+        if (max_update < precision || rk_norm < precision){
+            if (rank == 0) {
                 printf("END ITER = %d, max_update = %e, (rk, rk) = %e\n", iter, max_update, rk_norm);
             }
             break;

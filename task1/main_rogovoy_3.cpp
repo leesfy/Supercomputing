@@ -57,8 +57,8 @@ double calc_integr_F(const double x_mid, const double y_mid, const double h1, co
 double scalar_product(const matrix &a, const matrix &b, const double h1, const double h2, const int M, const int N) {
     double result = 0.;
     #pragma omp parallel for reduction(+:result)
-    for(int i = 1; i < M; ++i) {
-        for(int j = 1; j < N; ++j) {
+    for (int i = 1; i < M; ++i) {
+        for (int j = 1; j < N; ++j) {
             result += a[i][j] * b[i][j];
         }
     }
@@ -86,8 +86,8 @@ void construct_system_matrix(SparseMatrix &A, const matrix &A_coef, const matrix
     auto square_h1 = h1 * h1;
     auto square_h2 = h2 * h2;
     #pragma omp parallel for collapse(2)
-    for(int i = 1; i < M; ++i) {
-        for(int j = 1; j < N; ++j) {
+    for (int i = 1; i < M; ++i) {
+        for (int j = 1; j < N; ++j) {
             A.below_row[i][j] = -A_coef[i][j] / square_h1;
             A.above_row[i][j] = -A_coef[i + 1][j] / square_h1;
 
@@ -101,8 +101,8 @@ void construct_system_matrix(SparseMatrix &A, const matrix &A_coef, const matrix
 
 void calc_zk(matrix &zk, const SparseMatrix &A, const matrix &rk, const int M, const int N) {
     #pragma omp parallel for collapse(2)
-    for(int i = 1; i < M; ++i) {
-        for(int j = 1; j < N; ++j) {
+    for (int i = 1; i < M; ++i) {
+        for (int j = 1; j < N; ++j) {
             zk[i][j] = rk[i][j] / (A.main_diag[i][j] + 1e-20);
         }
     }
@@ -110,8 +110,8 @@ void calc_zk(matrix &zk, const SparseMatrix &A, const matrix &rk, const int M, c
 
 void sparse_matvec(matrix &res, const SparseMatrix &A, const matrix &w, const int M, const int N) {
     #pragma omp parallel for collapse(2)
-    for(int i = 1; i < M; ++i) {
-        for(int j = 1; j < N; ++j) {
+    for (int i = 1; i < M; ++i) {
+        for (int j = 1; j < N; ++j) {
             res[i][j] = A.main_diag[i][j] * w[i][j] + A.left_col[i][j] * w[i][j - 1] + A.right_col[i][j] * w[i][j + 1]  
             + A.below_row[i][j] * w[i - 1][j] + A.above_row[i][j] * w[i + 1][j];
         }
@@ -126,39 +126,39 @@ void solve_system(matrix &wk, const SparseMatrix &A, const matrix &F, const int 
 
     sparse_matvec(part_energy_norm, A, wk, M, N);
     #pragma omp parallel for collapse(2)
-    for(int i = 1; i < M; ++i) {
-        for(int j = 1; j < N; ++j) {
+    for (int i = 1; i < M; ++i) {
+        for (int j = 1; j < N; ++j) {
             rk[i][j] = F[i][j] - part_energy_norm[i][j];
         }
     }
 
     calc_zk(zk, A, rk, M, N);
     #pragma omp parallel for collapse(2)
-    for(int i = 1; i < M; ++i) {
-        for(int j = 1; j < N; ++j) {
+    for (int i = 1; i < M; ++i) {
+        for (int j = 1; j < N; ++j) {
             pk[i][j] = zk[i][j];
         }
     }
 
     auto zr_scalar = scalar_product(zk, rk, h1, h2, M, N);
-    for(int iter = 1; iter <= max_iter; ++iter) {
+    for (int iter = 1; iter <= max_iter; ++iter) {
         sparse_matvec(part_energy_norm, A, pk, M, N);
         auto alpha_kp1 = zr_scalar / scalar_product(pk, part_energy_norm, h1, h2, M, N);
         double max_val = pk[1][1];
 
         #pragma omp parallel for collapse(2) reduction(max:max_val)
-        for(int i = 1; i < M; ++i) {
-            for(int j = 1; j < N; ++j) {
+        for (int i = 1; i < M; ++i) {
+            for (int j = 1; j < N; ++j) {
                 wk[i][j] += alpha_kp1 * pk[i][j];
                 rk[i][j] -= alpha_kp1 * part_energy_norm[i][j];
                 max_val = std::max(max_val, alpha_kp1 * pk[i][j]);
             }
         }
 
-        if (iter % 10 == 1) {
-            printf("Iter = %d, (rk, rk) = %f\n", iter, scalar_product(rk, rk, h1, h2, M, N));
-        }
-        if(max_val < precision){
+        // if (iter % 10 == 1) {
+        //     printf("Iter = %d, (rk, rk) = %f\n", iter, scalar_product(rk, rk, h1, h2, M, N));
+        // }
+        if (max_val < precision){
             printf("END ITER = %d, max_val = %f, (rk, rk) = %f\n", iter, max_val, scalar_product(rk, rk, h1, h2, M, N));
             break;
         }
@@ -168,8 +168,8 @@ void solve_system(matrix &wk, const SparseMatrix &A, const matrix &F, const int 
         double beta_kp1 = zr_scalar_tmp / zr_scalar;
 
         #pragma omp parallel for collapse(2)
-        for(int i = 1; i < M; ++i) {
-            for(int j = 1; j <= N; ++j) {
+        for (int i = 1; i < M; ++i) {
+            for (int j = 1; j <= N; ++j) {
                 pk[i][j] = zk[i][j] + beta_kp1 * pk[i][j];
             }
         }
@@ -212,6 +212,7 @@ int main(int argC, char* argv[]) {
     }
     int M = std::stoi(argv[1]);
     int N = std::stoi(argv[2]);
+    std::string name = std::string(argv[3]);
     printf("M = %d, N = %d\n", M, N);
 
     auto start_time_c = std::chrono::steady_clock::now(); 
@@ -234,8 +235,8 @@ int main(int argC, char* argv[]) {
 
     double max_wk = wk[1][1];
     double s = 0.;
-    for(int i = 1; i < M; ++i) {
-        for(int j = 1; j < N; ++j) {
+    for (int i = 1; i < M; ++i) {
+        for (int j = 1; j < N; ++j) {
             max_wk = std::max(max_wk, wk[i][j]);
             s += wk[i][j];
         }
@@ -243,12 +244,21 @@ int main(int argC, char* argv[]) {
     std::cout << "max w = " << max_wk << std::endl;
     std::cout << "mean w = " << s / (M * N) << std::endl;
 
-    std::ofstream fout("solution.csv");
+    std::ofstream fout(name);
     for (int j = 1; j < N; ++j) {
         for (int i = 1; i < M; ++i) {
             fout << wk[i][j] << (i==M-1 ? '\n' : ',');
         }
     }
     fout.close();
+
+    // std::ofstream fout("solution.csv");
+    // for (int j = 1; j < N; ++j) {
+    //     for (int i = 1; i < M; ++i) {
+    //         fout << wk[i][j] << (i==M-1 ? '\n' : ',');
+    //     }
+    // }
+    // fout.close();
+    
     return 0;
 }
